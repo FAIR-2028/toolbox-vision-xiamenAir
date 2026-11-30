@@ -8,3 +8,5 @@
 **/test-results/
 logs/
 **/*.log
+**/.DS_Store
+project/data/runtime/

@@ -1,0 +1,6 @@
+path: E:/vscode project/xiahang/toolbox-vision-xiamenAir-main/toolbox-vision-xiamenAir-main/project/data/toolbox_bbox
+train: images/train
+val: images/val
+names:
+  0: toolbox
+  1: occlusion

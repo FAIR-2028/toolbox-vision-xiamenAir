@@ -2,6 +2,15 @@ import sharp from 'sharp';
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import path from 'node:path';
 import { mockResult } from '../../../lib/mock';
+import { runQualityCheckHook } from '../../../lib/quality-hook';
+import { getCurrentRfidSnapshot } from '../../../lib/rfid';
+import { recordInferenceMetrics } from '../../../lib/runtime-metrics';
+import {
+  buildUnifiedAlerts,
+  computeOverallStatus,
+  saveInspection,
+  type InspectionRecord,
+} from '../../../lib/inspection-store';
 import inventoryConfig from '../../../config/tool_inventory.json';
 
 export const runtime = 'nodejs';
@@ -350,7 +359,22 @@ export async function POST(req: Request) {
     if (mode === 'mock') {
       const id = form.get('sampleId');
       if (typeof id !== 'string' || !id) return fail('SAMPLE_REQUIRED', 'Mock 模式请选择演示样例；自定义图片仅支持预览');
-      try { return Response.json(mockResult(id, optimized.info.width, optimized.info.height)); } catch { return fail('UNKNOWN_SAMPLE', '未知演示场景'); }
+      let mockPayload: any;
+      try { mockPayload = mockResult(id, optimized.info.width, optimized.info.height); } catch { return fail('UNKNOWN_SAMPLE', '未知演示场景'); }
+      const qualityPreset = typeof form.get('qualityPreset') === 'string' ? String(form.get('qualityPreset')) : null;
+      const forceAnalyze = form.get('forceAnalyze') === 'true';
+      const qualityCheck = await runQualityCheckHook(image, { preset: qualityPreset });
+      if (qualityCheck.status === 'needs_retake' && !forceAnalyze) {
+        return Response.json({
+          error: { code: 'IMAGE_QUALITY_REJECTED', message: qualityCheck.suggestions[0] || '图像质量未通过检查，请重拍' },
+          inferenceSkipped: true,
+          quality: qualityCheck.raw,
+          qualityCheck,
+          missingSlots: [],
+          timings: { preprocessingMs: Math.round(performance.now() - startedAt), modelMs: 0, totalMs: Math.round(performance.now() - startedAt) },
+        }, { status: 422 });
+      }
+      return Response.json({ ...mockPayload, inferenceSkipped: false, quality: qualityCheck.raw, qualityCheck });
     }
     const modelStartedAt = performance.now();
     try {
@@ -384,7 +408,102 @@ export async function POST(req: Request) {
           generatedAt: new Date().toISOString(),
         });
       }
+      const qualityPreset = typeof form.get('qualityPreset') === 'string' ? String(form.get('qualityPreset')) : null;
+      const forceAnalyze = form.get('forceAnalyze') === 'true';
+      const saveHistory = form.get('saveHistory') !== 'false';
+      const inspectorName = (typeof form.get('inspectorName') === 'string' && String(form.get('inspectorName')).trim()) || '值班机务员';
+      const inspectorId = (typeof form.get('inspectorId') === 'string' && String(form.get('inspectorId')).trim()) || 'MF-001';
+      const inspectorShift = (typeof form.get('inspectorShift') === 'string' && String(form.get('inspectorShift')).trim()) || '白班';
+      const toolboxId = (typeof form.get('toolboxId') === 'string' && String(form.get('toolboxId')).trim()) || 'mixed';
+      const toolboxLabelMap: Record<string, string> = {
+        box_a: '小工具箱 A（标准套筒组）',
+        box_b: '小工具箱 B（混合批头组）',
+        mixed: '两套混合小工具箱（统一模型）',
+      };
+      const toolboxLabel = toolboxLabelMap[toolboxId] || toolboxLabelMap.mixed;
+      const taskCode = (typeof form.get('taskCode') === 'string' && String(form.get('taskCode')).trim())
+        || `TASK-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${requestId.slice(0, 4).toUpperCase()}`;
+      const rfidScenarioId = typeof form.get('rfidScenarioId') === 'string' ? String(form.get('rfidScenarioId')) : undefined;
+
+      const qualityCheck = await runQualityCheckHook(image, { preset: qualityPreset });
+      const rfidSnapshot = getCurrentRfidSnapshot(rfidScenarioId);
+      const previewDataUrl = `data:image/jpeg;base64,${optimized.data.toString('base64')}`;
+      const nowIso = new Date().toISOString();
+      const inspectionId = `CHK-${nowIso.slice(0, 10).replace(/-/g, '')}-${requestId.slice(0, 6).toUpperCase()}`;
+
+      if (qualityCheck.status === 'needs_retake' && !forceAnalyze) {
+        const alerts = buildUnifiedAlerts({ createdAt: nowIso, missingSlots: [], rfidSnapshot });
+        const record: InspectionRecord = {
+          id: inspectionId,
+          requestId,
+          taskCode,
+          toolboxId,
+          toolboxLabel,
+          createdAt: nowIso,
+          inspector: { name: inspectorName, employeeId: inspectorId, shift: inspectorShift },
+          imageInfo: {
+            fileName: file.name,
+            width: optimized.info.width,
+            height: optimized.info.height,
+            sizeBytes: image.length,
+            previewDataUrl,
+          },
+          qualityCheck,
+          visionResult: {
+            mode: 'yolo',
+            provider: 'quality-gate',
+            model: 'empty-slot-yolo11n.onnx',
+            status: 'needs_retake',
+            timings: { preprocessingMs: Math.round(modelStartedAt - startedAt), modelMs: 0, totalMs: Math.round(performance.now() - startedAt) },
+            missingSlots: [],
+          },
+          rfidSnapshot,
+          alerts,
+          overallStatus: 'needs_retake',
+        };
+        if (saveHistory) await saveInspection(record);
+        return Response.json({
+          error: {
+            code: 'IMAGE_QUALITY_REJECTED',
+            message: qualityCheck.suggestions[0] || '图像质量未通过检查，请重拍后再上传',
+          },
+          inferenceSkipped: true,
+          quality: qualityCheck.raw,
+          inspectionId,
+          requestId,
+          taskCode,
+          toolboxId,
+          toolboxLabel,
+          inspector: record.inspector,
+          mode: 'yolo',
+          provider: 'quality-gate',
+          model: 'YOLO11n · 实拍空槽',
+          status: 'needs_retake',
+          image: { width: optimized.info.width, height: optimized.info.height },
+          previewDataUrl,
+          qualityCheck,
+          rfidSnapshot,
+          alerts,
+          summary: { expectedTotal: 0, observedTotal: 0, missingKinds: 0, needsReviewKinds: 0 },
+          inventory: [],
+          detections: [],
+          missingSlots: [],
+          uncertainRegions: [],
+          warnings: [`图像质量未通过检查（${qualityCheck.issues.join('、')}），请按建议重拍后再检测。`],
+          timings: record.visionResult.timings,
+          generatedAt: nowIso,
+        }, { status: 422 });
+      }
+
       const detected = await runYolo(optimized.data);
+      const modelMs = Math.round(performance.now() - modelStartedAt);
+      recordInferenceMetrics({
+        inferenceMs: modelMs,
+        executionProvider: detected.provider,
+        backend: detected.backend || 'onnx',
+        model: 'empty-slot-yolo11n.onnx',
+      });
+
       const missingSlots = detected.emptySlots.map((slot, index) => ({
         classId: 'empty_slot',
         label: 'YOLO 空槽候选（类别待复核）',
@@ -392,8 +511,56 @@ export async function POST(req: Request) {
         confidence: slot.confidence,
         id: `yolo-empty-${index + 1}`,
       }));
-      const result = {
+      const alerts = buildUnifiedAlerts({ createdAt: nowIso, missingSlots, rfidSnapshot });
+      const overallStatus = computeOverallStatus(qualityCheck.status, alerts);
+      const timings = {
+        preprocessingMs: Math.round(modelStartedAt - startedAt),
+        modelMs,
+        totalMs: Math.round(performance.now() - startedAt),
+        originalImageBytes: image.length,
+        sentImageBytes: optimized.data.length,
+      };
+
+      const record: InspectionRecord = {
+        id: inspectionId,
         requestId,
+        taskCode,
+        toolboxId,
+        toolboxLabel,
+        createdAt: nowIso,
+        inspector: { name: inspectorName, employeeId: inspectorId, shift: inspectorShift },
+        imageInfo: {
+          fileName: file.name,
+          width: optimized.info.width,
+          height: optimized.info.height,
+          sizeBytes: image.length,
+          previewDataUrl,
+        },
+        qualityCheck,
+        visionResult: {
+          mode: 'yolo',
+          provider: detected.backend === 'onnx' ? 'onnx-runtime' : 'local-yolo',
+          backend: detected.backend || 'onnx',
+          executionProvider: detected.provider,
+          model: 'YOLO11n · 实拍空槽',
+          status: missingSlots.length ? 'needs_review' : 'complete',
+          timings,
+          missingSlots,
+        },
+        rfidSnapshot,
+        alerts,
+        overallStatus,
+      };
+      if (saveHistory) await saveInspection(record);
+
+      const result = {
+        inspectionId,
+        requestId,
+        taskCode,
+        toolboxId,
+        toolboxLabel,
+        inspector: record.inspector,
+        overallStatus,
         mode: 'yolo',
         provider: detected.backend === 'onnx' ? 'onnx-runtime' : 'local-yolo',
         backend: detected.backend || 'onnx',
@@ -401,15 +568,20 @@ export async function POST(req: Request) {
         model: 'YOLO11n · 实拍空槽',
         status: 'needs_review',
         image: { width: optimized.info.width, height: optimized.info.height },
-        previewDataUrl: `data:image/jpeg;base64,${optimized.data.toString('base64')}`,
+        previewDataUrl,
+        inferenceSkipped: false,
+        quality: qualityCheck.raw,
+        qualityCheck,
+        rfidSnapshot,
+        alerts,
         summary: { expectedTotal: 0, observedTotal: 0, missingKinds: 0, needsReviewKinds: missingSlots.length || 1 },
         inventory: [],
         detections: [],
         missingSlots,
         uncertainRegions: [],
         warnings: ['YOLO 检测的是空槽候选，不推断缺失工具类别；请人工确认候选框。'],
-        timings: { preprocessingMs: Math.round(modelStartedAt - startedAt), modelMs: Math.round(performance.now() - modelStartedAt), totalMs: Math.round(performance.now() - startedAt), originalImageBytes: image.length, sentImageBytes: optimized.data.length },
-        generatedAt: new Date().toISOString(),
+        timings,
+        generatedAt: nowIso,
       };
       return Response.json(result);
     } catch (error) {

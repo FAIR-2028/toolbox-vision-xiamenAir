@@ -1,0 +1,61 @@
+{
+  "reader": {
+    "readerId": "RFID-HANGAR-01",
+    "location": "机务工具间 · 1号借还台",
+    "protocol": "UHF EPC Gen2 (模拟演示)"
+  },
+  "scenarios": [
+    {
+      "scenarioId": "all_present",
+      "label": "大工具全部在位",
+      "description": "全部大工具 RFID 标签信号正常，处于在位状态。",
+      "readerStatus": "online",
+      "tags": [
+        { "tagId": "EPC-LG-001", "toolName": "数字扭力扳手 (1/2\")", "category": "大工具", "expectedCount": 1, "observedCount": 1, "status": "present", "rssi": -46 },
+        { "tagId": "EPC-LG-002", "toolName": "航空剪刀", "category": "大工具", "expectedCount": 1, "observedCount": 1, "status": "present", "rssi": -49 },
+        { "tagId": "EPC-LG-003", "toolName": "长柄棘轮扳手", "category": "大工具", "expectedCount": 1, "observedCount": 1, "status": "present", "rssi": -51 },
+        { "tagId": "EPC-LG-004", "toolName": "数字万用表", "category": "大工具", "expectedCount": 1, "observedCount": 1, "status": "present", "rssi": -44 },
+        { "tagId": "EPC-LG-005", "toolName": "便携内窥镜", "category": "大工具", "expectedCount": 1, "observedCount": 1, "status": "present", "rssi": -48 }
+      ]
+    },
+    {
+      "scenarioId": "missing_torque_wrench",
+      "label": "大工具离位（扭力扳手缺失）",
+      "description": "数字扭力扳手未检测到 RFID 回波，判定为离位缺失。",
+      "readerStatus": "online",
+      "tags": [
+        { "tagId": "EPC-LG-001", "toolName": "数字扭力扳手 (1/2\")", "category": "大工具", "expectedCount": 1, "observedCount": 0, "status": "missing", "rssi": null },
+        { "tagId": "EPC-LG-002", "toolName": "航空剪刀", "category": "大工具", "expectedCount": 1, "observedCount": 1, "status": "present", "rssi": -48 },
+        { "tagId": "EPC-LG-003", "toolName": "长柄棘轮扳手", "category": "大工具", "expectedCount": 1, "observedCount": 1, "status": "present", "rssi": -50 },
+        { "tagId": "EPC-LG-004", "toolName": "数字万用表", "category": "大工具", "expectedCount": 1, "observedCount": 1, "status": "present", "rssi": -45 },
+        { "tagId": "EPC-LG-005", "toolName": "便携内窥镜", "category": "大工具", "expectedCount": 1, "observedCount": 1, "status": "present", "rssi": -47 }
+      ]
+    },
+    {
+      "scenarioId": "read_error",
+      "label": "RFID 读取异常",
+      "description": "读写器检测到金属遮挡/信道干扰，航空剪刀标签读取超时。",
+      "readerStatus": "error",
+      "tags": [
+        { "tagId": "EPC-LG-001", "toolName": "数字扭力扳手 (1/2\")", "category": "大工具", "expectedCount": 1, "observedCount": 1, "status": "present", "rssi": -52 },
+        { "tagId": "EPC-LG-002", "toolName": "航空剪刀", "category": "大工具", "expectedCount": 1, "observedCount": 0, "status": "read_error", "rssi": -82 },
+        { "tagId": "EPC-LG-003", "toolName": "长柄棘轮扳手", "category": "大工具", "expectedCount": 1, "observedCount": 1, "status": "present", "rssi": -54 },
+        { "tagId": "EPC-LG-004", "toolName": "数字万用表", "category": "大工具", "expectedCount": 1, "observedCount": 1, "status": "present", "rssi": -49 },
+        { "tagId": "EPC-LG-005", "toolName": "便携内窥镜", "category": "大工具", "expectedCount": 1, "observedCount": 1, "status": "present", "rssi": -53 }
+      ]
+    },
+    {
+      "scenarioId": "multi_anomaly",
+      "label": "多状态变化（离位 + 读取异常）",
+      "description": "同时出现扭力扳手离位与万用表读取异常，演示综合告警处置。",
+      "readerStatus": "error",
+      "tags": [
+        { "tagId": "EPC-LG-001", "toolName": "数字扭力扳手 (1/2\")", "category": "大工具", "expectedCount": 1, "observedCount": 0, "status": "missing", "rssi": null },
+        { "tagId": "EPC-LG-002", "toolName": "航空剪刀", "category": "大工具", "expectedCount": 1, "observedCount": 1, "status": "present", "rssi": -50 },
+        { "tagId": "EPC-LG-003", "toolName": "长柄棘轮扳手", "category": "大工具", "expectedCount": 1, "observedCount": 1, "status": "present", "rssi": -52 },
+        { "tagId": "EPC-LG-004", "toolName": "数字万用表", "category": "大工具", "expectedCount": 1, "observedCount": 0, "status": "read_error", "rssi": -84 },
+        { "tagId": "EPC-LG-005", "toolName": "便携内窥镜", "category": "大工具", "expectedCount": 1, "observedCount": 1, "status": "present", "rssi": -49 }
+      ]
+    }
+  ]
+}
