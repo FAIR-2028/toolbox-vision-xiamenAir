@@ -1,6 +1,7 @@
 import json
 import os
 import sys
+import time
 from pathlib import Path
 
 import cv2
@@ -14,10 +15,14 @@ CONFIDENCE = float(os.environ.get('YOLO_CONFIDENCE', '0.25'))
 PREFERRED_BACKEND = os.environ.get('YOLO_BACKEND', 'auto').lower()
 
 available = ort.get_available_providers()
-if PREFERRED_BACKEND in {'cuda', 'gpu'} and 'CUDAExecutionProvider' in available:
+if PREFERRED_BACKEND in {'tensorrt', 'trt'} and 'TensorRTExecutionProvider' in available:
+    providers = ['TensorRTExecutionProvider', 'CUDAExecutionProvider', 'CPUExecutionProvider']
+elif PREFERRED_BACKEND in {'cuda', 'gpu'} and 'CUDAExecutionProvider' in available:
     providers = ['CUDAExecutionProvider', 'CPUExecutionProvider']
 elif PREFERRED_BACKEND in {'cpu', 'onnx'}:
     providers = ['CPUExecutionProvider']
+elif 'TensorRTExecutionProvider' in available and os.environ.get('YOLO_ENABLE_TRT', '0') == '1':
+    providers = ['TensorRTExecutionProvider', 'CUDAExecutionProvider', 'CPUExecutionProvider']
 elif 'CUDAExecutionProvider' in available:
     providers = ['CUDAExecutionProvider', 'CPUExecutionProvider']
 else:
@@ -42,6 +47,7 @@ def letterbox(image):
 
 
 def infer(image_hex):
+    started = time.perf_counter()
     encoded = np.frombuffer(bytes.fromhex(image_hex), dtype=np.uint8)
     image = cv2.imdecode(encoded, cv2.IMREAD_COLOR)
     if image is None:
@@ -65,10 +71,18 @@ def infer(image_hex):
             'bbox': [round(float(x1 / original_width * 1000), 2), round(float(y1 / original_height * 1000), 2), round(float(x2 / original_width * 1000), 2), round(float(y2 / original_height * 1000), 2)],
             'confidence': round(float(confidence), 4),
         })
-    return {'image': {'width': original_width, 'height': original_height}, 'emptySlots': boxes, 'backend': 'onnx', 'provider': ACTIVE_PROVIDER}
+    elapsed_ms = round((time.perf_counter() - started) * 1000, 1)
+    return {
+        'image': {'width': original_width, 'height': original_height},
+        'emptySlots': boxes,
+        'backend': 'onnx',
+        'provider': ACTIVE_PROVIDER,
+        'availableProviders': available,
+        'inferenceMs': elapsed_ms,
+    }
 
 
-print(json.dumps({'ready': True, 'model': str(MODEL_PATH), 'backend': 'onnx', 'provider': ACTIVE_PROVIDER}), flush=True)
+print(json.dumps({'ready': True, 'model': str(MODEL_PATH), 'backend': 'onnx', 'provider': ACTIVE_PROVIDER, 'availableProviders': available}), flush=True)
 for line in sys.stdin:
     request = {}
     try:

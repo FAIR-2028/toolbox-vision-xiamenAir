@@ -23,5 +23,7 @@ yolo11n.pt
 /models/*.pt
 !/models/
 !/models/empty-slot-yolo11n.pt
+!/models/toolbox-bbox-yolo11n.pt
 /models/*.onnx
 !/models/empty-slot-yolo11n.onnx
+!/models/toolbox-bbox-yolo11n.onnx

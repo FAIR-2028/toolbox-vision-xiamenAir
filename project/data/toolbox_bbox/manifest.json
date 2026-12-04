@@ -1,0 +1,297 @@
+{
+  "train": {
+    "total": 450,
+    "normal": 126,
+    "occluded": 158,
+    "truncated": 99,
+    "negative": 67,
+    "closeup_used": 62,
+    "occlusion_boxes": 232
+  },
+  "val": {
+    "total": 100,
+    "normal": 28,
+    "occluded": 35,
+    "truncated": 22,
+    "negative": 15,
+    "closeup_used": 6,
+    "occlusion_boxes": 54
+  },
+  "samples": [
+    {
+      "file": "images/train/train_0001_truncated.jpg",
+      "mode": "truncated",
+      "source": "c397cb373f32ebf260ff56f2213ca19f.jpg",
+      "width": 640,
+      "height": 800,
+      "bbox_norm": [
+        0.5437,
+        0.3494,
+        0.8187,
+        0.6987
+      ],
+      "occlusion_count": 0
+    },
+    {
+      "file": "images/train/train_0002_normal.jpg",
+      "mode": "normal",
+      "source": "b06684cfe3185463ab4da41337ae7a29.jpg",
+      "width": 800,
+      "height": 640,
+      "bbox_norm": [
+        0.5219,
+        0.5883,
+        0.3613,
+        0.6891
+      ],
+      "occlusion_count": 0
+    },
+    {
+      "file": "images/train/train_0003_normal.jpg",
+      "mode": "normal",
+      "source": "c397cb373f32ebf260ff56f2213ca19f.jpg",
+      "width": 720,
+      "height": 960,
+      "bbox_norm": [
+        0.5757,
+        0.5422,
+        0.7542,
+        0.8406
+      ],
+      "occlusion_count": 0
+    },
+    {
+      "file": "images/train/train_0004_truncated.jpg",
+      "mode": "truncated",
+      "source": "c397cb373f32ebf260ff56f2213ca19f.jpg",
+      "width": 640,
+      "height": 640,
+      "bbox_norm": [
+        0.7945,
+        0.5352,
+        0.4109,
+        0.8516
+      ],
+      "occlusion_count": 0
+    },
+    {
+      "file": "images/train/train_0005_occluded.jpg",
+      "mode": "occluded",
+      "source": "54bcfe508f4a2d5342fd30a553bcb3c6.jpg",
+      "width": 576,
+      "height": 1024,
+      "bbox_norm": [
+        0.5,
+        0.5083,
+        1.0,
+        0.9834
+      ],
+      "occlusion_count": 2
+    },
+    {
+      "file": "images/train/train_0006_occluded.jpg",
+      "mode": "occluded",
+      "source": "39cce17f3eee795a8e660626f2c2a295.jpg",
+      "width": 720,
+      "height": 1280,
+      "bbox_norm": [
+        0.5,
+        0.5121,
+        1.0,
+        0.8305
+      ],
+      "occlusion_count": 2
+    },
+    {
+      "file": "images/train/train_0007_occluded.jpg",
+      "mode": "occluded",
+      "source": "c397cb373f32ebf260ff56f2213ca19f.jpg",
+      "width": 800,
+      "height": 640,
+      "bbox_norm": [
+        0.4944,
+        0.4828,
+        0.4138,
+        0.7125
+      ],
+      "occlusion_count": 1
+    },
+    {
+      "file": "images/train/train_0008_normal.jpg",
+      "mode": "normal",
+      "source": "b06684cfe3185463ab4da41337ae7a29.jpg",
+      "width": 640,
+      "height": 800,
+      "bbox_norm": [
+        0.4055,
+        0.43,
+        0.7016,
+        0.825
+      ],
+      "occlusion_count": 0
+    },
+    {
+      "file": "images/train/train_0009_occluded.jpg",
+      "mode": "occluded",
+      "source": "39cce17f3eee795a8e660626f2c2a295.jpg",
+      "width": 640,
+      "height": 1137,
+      "bbox_norm": [
+        0.5023,
+        0.5229,
+        0.9953,
+        0.8769
+      ],
+      "occlusion_count": 1
+    },
+    {
+      "file": "images/train/train_0010_occluded.jpg",
+      "mode": "occluded",
+      "source": "c397cb373f32ebf260ff56f2213ca19f.jpg",
+      "width": 800,
+      "height": 640,
+      "bbox_norm": [
+        0.6756,
+        0.4953,
+        0.5238,
+        0.8844
+      ],
+      "occlusion_count": 1
+    },
+    {
+      "file": "images/val/val_0001_normal.jpg",
+      "mode": "normal",
+      "source": "dd3e425f690ce2b8111576de82cc4714.jpg",
+      "width": 640,
+      "height": 800,
+      "bbox_norm": [
+        0.7203,
+        0.5081,
+        0.4531,
+        0.5088
+      ],
+      "occlusion_count": 0
+    },
+    {
+      "file": "images/val/val_0002_negative.jpg",
+      "mode": "negative",
+      "source": "synthetic_bg",
+      "width": 640,
+      "height": 800,
+      "bbox_norm": null,
+      "occlusion_count": 0
+    },
+    {
+      "file": "images/val/val_0003_occluded.jpg",
+      "mode": "occluded",
+      "source": "dd3e425f690ce2b8111576de82cc4714.jpg",
+      "width": 720,
+      "height": 960,
+      "bbox_norm": [
+        0.4486,
+        0.5609,
+        0.8556,
+        0.8469
+      ],
+      "occlusion_count": 1
+    },
+    {
+      "file": "images/val/val_0004_normal.jpg",
+      "mode": "normal",
+      "source": "dd3e425f690ce2b8111576de82cc4714.jpg",
+      "width": 800,
+      "height": 640,
+      "bbox_norm": [
+        0.6288,
+        0.5828,
+        0.3825,
+        0.7281
+      ],
+      "occlusion_count": 0
+    },
+    {
+      "file": "images/val/val_0005_truncated.jpg",
+      "mode": "truncated",
+      "source": "dd3e425f690ce2b8111576de82cc4714.jpg",
+      "width": 640,
+      "height": 640,
+      "bbox_norm": [
+        0.2117,
+        0.3172,
+        0.4234,
+        0.6344
+      ],
+      "occlusion_count": 0
+    },
+    {
+      "file": "images/val/val_0006_normal.jpg",
+      "mode": "normal",
+      "source": "dd3e425f690ce2b8111576de82cc4714.jpg",
+      "width": 800,
+      "height": 640,
+      "bbox_norm": [
+        0.4094,
+        0.7109,
+        0.3038,
+        0.4844
+      ],
+      "occlusion_count": 0
+    },
+    {
+      "file": "images/val/val_0007_normal.jpg",
+      "mode": "normal",
+      "source": "dd3e425f690ce2b8111576de82cc4714.jpg",
+      "width": 720,
+      "height": 960,
+      "bbox_norm": [
+        0.5549,
+        0.563,
+        0.7153,
+        0.7844
+      ],
+      "occlusion_count": 0
+    },
+    {
+      "file": "images/val/val_0008_occluded.jpg",
+      "mode": "occluded",
+      "source": "dd3e425f690ce2b8111576de82cc4714.jpg",
+      "width": 800,
+      "height": 640,
+      "bbox_norm": [
+        0.2619,
+        0.4914,
+        0.5038,
+        0.8453
+      ],
+      "occlusion_count": 2
+    },
+    {
+      "file": "images/val/val_0009_normal.jpg",
+      "mode": "normal",
+      "source": "dd3e425f690ce2b8111576de82cc4714.jpg",
+      "width": 720,
+      "height": 960,
+      "bbox_norm": [
+        0.5014,
+        0.5031,
+        0.7194,
+        0.7729
+      ],
+      "occlusion_count": 0
+    },
+    {
+      "file": "images/val/val_0010_occluded.jpg",
+      "mode": "occluded",
+      "source": "dd3e425f690ce2b8111576de82cc4714.jpg",
+      "width": 640,
+      "height": 800,
+      "bbox_norm": [
+        0.5625,
+        0.3956,
+        0.6,
+        0.7338
+      ],
+      "occlusion_count": 1
+    }
+  ]
+}
